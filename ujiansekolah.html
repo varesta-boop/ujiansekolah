@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ujian CBT</title>
+
+<style>
+body{font-family:Arial;background:#f0f2f5;margin:0}
+.box{background:#fff;padding:20px;margin:20px auto;max-width:900px;border-radius:10px}
+input,textarea{width:95%;padding:10px;margin:8px 0}
+button{padding:12px;width:100%;background:#4CAF50;color:#fff;border:none;border-radius:6px}
+.soal{margin-bottom:15px;text-align:left}
+body{user-select:none;}
+</style>
+
+</head>
+
+<body oncontextmenu="return false">
+
+<div class="box" id="login">
+<h2>Login Ujian</h2>
+<input id="nama" placeholder="Nama">
+<input id="absen" placeholder="Absen">
+<button onclick="mulai()">Mulai</button>
+</div>
+
+<div class="box" id="quiz" style="display:none;">
+<h3 id="timer"></h3>
+<div id="soal"></div>
+<button onclick="submitUjian()">Submit</button>
+</div>
+
+<div class="box" id="hasil" style="display:none;"></div>
+
+<script>
+
+// ================= VAR =================
+let nama,absen;
+let waktu=120*60;
+let timerInterval;
+let gugur=false;
+let sedangSubmit=false;
+
+// ================= DATA PG =================
+let pg = [
+["Huruf pertama dalam abjad adalah …","A","B","C","A"],
+["Kata 'buku' terdiri dari … huruf","3","4","5","4"],
+["Lawan kata 'besar' adalah …","Tinggi","Kecil","Panjang","Kecil"],
+["Ibu memasak di …","Sekolah","Dapur","Lapangan","Dapur"],
+["Kata diawali K","Meja","Kursi","Sapu","Kursi"],
+["Kata 'Adi' adalah","Nama orang","Benda","Tempat","Nama orang"],
+["Huruf vokal","A I U E O","B C D","K L M","A I U E O"],
+["Kata kerja makan","Aku","Makan","Nasi","Makan"],
+["Lawan panas","Hangat","Dingin","Cerah","Dingin"],
+["Ayah membaca","Buku","Air","Sepatu","Buku"],
+["Rumah termasuk","Benda","Kerja","Sifat","Benda"],
+["Yang menulis","Papan","Siti","Tulis","Siti"],
+["Kata benar","Mkn","Makan","Makanh","Makan"],
+["Kata sifat","Burung","Terbang","Tinggi","Tinggi"],
+["Lari termasuk","Kerja","Benda","Tempat","Kerja"],
+["Tempat bermain","Rumah","Lapangan","Sekolah","Lapangan"],
+["Huruf setelah D","E","F","G","E"],
+["Minum artinya","Makan","Minum air","Tidur","Minum air"],
+["Lawan cepat","Lambat","Tinggi","Kecil","Lambat"],
+["Sepatu termasuk","Kerja","Benda","Sifat","Benda"],
+["Membaca adalah","Kerja","Benda","Sifat","Kerja"],
+["Kata benar","Sekola","Sekolah","Sekolha","Sekolah"],
+["Ikan hidup di","Darat","Udara","Air","Air"],
+["Manis termasuk","Sifat","Kerja","Benda","Sifat"],
+["Kata sifat","Pagi","Udara","Sejuk","Sejuk"],
+["Huruf S","Buku","Sapi","Meja","Sapi"],
+["Kami adalah","Benda","Ganti","Kerja","Ganti"],
+["Lawan tinggi","Rendah","Besar","Kecil","Rendah"],
+["Tempat membeli","Rumah","Pasar","Sekolah","Pasar"],
+["Cantik termasuk","Kerja","Benda","Sifat","Sifat"]
+];
+
+// ================= ESSAY =================
+let essayQ=[
+"Sebutkan 5 huruf vokal!",
+"Tuliskan 3 kata benda!",
+"Tuliskan 3 kata kerja!",
+"Buat kalimat sekolah!",
+"Lawan kata besar?",
+"Nama keluarga?",
+"Arti makan?",
+"3 hewan!",
+"Kalimat ibu!",
+"Kata huruf B!"
+];
+
+// ================= URAIAN =================
+let uraianQ=[
+"Kegiatan di rumah",
+"Kegiatan pagi",
+"Cerita sekolah",
+"Benda di kelas",
+"Perbedaan kata"
+];
+
+// ================= LOGIN =================
+function mulai(){
+  nama=document.getElementById("nama").value;
+  absen=document.getElementById("absen").value;
+
+  if(!nama||!absen){
+    alert("Isi data!");
+    return;
+  }
+
+  document.getElementById("login").style.display="none";
+  document.getElementById("quiz").style.display="block";
+
+  tampil();
+  timerJalan();
+}
+
+// ================= TAMPIL =================
+function tampil(){
+  let html="<h3>Pilihan Ganda</h3>";
+
+  pg.forEach((s,i)=>{
+    html+=`
+    <div class="soal">
+    <b>${i+1}. ${s[0]}</b><br>
+    <label><input type="radio" name="pg${i}" value="${s[1]}"> ${s[1]}</label><br>
+    <label><input type="radio" name="pg${i}" value="${s[2]}"> ${s[2]}</label><br>
+    <label><input type="radio" name="pg${i}" value="${s[3]}"> ${s[3]}</label>
+    </div>`;
+  });
+
+  html+="<h3>Essay</h3>";
+  essayQ.forEach((q,i)=>{
+    html+=`<div class="soal">${i+1}. ${q}<textarea></textarea></div>`;
+  });
+
+  html+="<h3>Uraian</h3>";
+  uraianQ.forEach((q,i)=>{
+    html+=`<div class="soal">${i+1}. ${q}<textarea></textarea></div>`;
+  });
+
+  document.getElementById("soal").innerHTML=html;
+}
+
+// ================= TIMER =================
+function timerJalan(){
+  timerInterval=setInterval(()=>{
+    waktu--;
+    let m=Math.floor(waktu/60);
+    let d=waktu%60;
+
+    document.getElementById("timer").innerText=
+    `${m}:${d<10?"0":""}${d}`;
+
+    if(waktu<=0) submitUjian();
+  },1000);
+}
+
+// ================= ANTI CURANG =================
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden && !sedangSubmit){
+    gugur=true;
+    alert("ANDA GUGUR!");
+    location.reload();
+  }
+});
+
+document.addEventListener("keydown", function(e){
+  if(e.ctrlKey && (e.key==="c" || e.key==="u" || e.key==="s")){
+    e.preventDefault();
+  }
+});
+
+// ================= SUBMIT FINAL =================
+async function submitUjian(){
+
+  if(gugur) return;
+
+  sedangSubmit=true;
+  clearInterval(timerInterval);
+
+  let skor=0;
+  pg.forEach((s,i)=>{
+    let p=document.querySelector(`input[name='pg${i}']:checked`);
+    if(p && p.value===s[4]) skor++;
+  });
+
+  let teks=document.querySelectorAll("textarea");
+
+  let essay=[], uraian=[];
+  essayQ.forEach((q,i)=> essay.push(teks[i].value));
+  uraianQ.forEach((q,i)=> uraian.push(teks[essayQ.length+i].value));
+
+  let data = new URLSearchParams();
+  data.append("nama", nama);
+  data.append("absen", absen);
+  data.append("skor", skor);
+  data.append("essay", JSON.stringify(essay));
+  data.append("uraian", JSON.stringify(uraian));
+
+  try{
+    let res = await fetch("https://script.google.com/macros/s/AKfycbzuYvX2xLTvrhQ5J46dzaKwH09_N8oagRXrZxVMfz9uWiraqB1kB_Ivi6Wmyvl1x91W/exec",{
+      method:"POST",
+      body:data
+    });
+
+    let hasilServer = await res.text();
+    console.log("SERVER:", hasilServer);
+
+  }catch(err){
+    alert("Gagal kirim!");
+    return;
+  }
+
+  document.getElementById("quiz").style.display="none";
+  document.getElementById("hasil").style.display="block";
+
+  document.getElementById("hasil").innerHTML=`
+    <h2 style="color:green">SELESAI</h2>
+    <p>Nilai PG: ${skor}/30</p>
+    <p>Jawaban berhasil masuk ✅</p>
+  `;
+}
+
+</script>
+</body>
+</html>
